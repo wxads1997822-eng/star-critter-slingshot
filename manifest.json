@@ -1,0 +1,25 @@
+{
+  "name": "星際萌獸大彈射：50關奇幻拆城",
+  "short_name": "星際萌獸",
+  "description": "50關奇幻星際物理彈射拆城遊戲，8位萌獸英雄絕技與魔王挑戰",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#12101a",
+  "theme_color": "#12101a",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

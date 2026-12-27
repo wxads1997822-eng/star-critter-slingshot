@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>星際萌獸大彈射：50 關奇幻拆城</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./assets/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="星際萌獸" />
+  <meta name="theme-color" content="#12101a" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2318141d'/%3E%3Ccircle cx='32' cy='32' r='22' fill='%23e0a443'/%3E%3Cpolygon points='32,14 37,27 50,27 39,35 43,48 32,40 21,48 25,35 14,27 27,27' fill='%2318141d'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="stage-wrapper">
+      <canvas id="game-canvas" width="1280" height="720" aria-label="星際萌獸大彈射遊戲畫布"></canvas>
+
+      <!-- Top HUD -->
+      <header id="hud-top" class="hud-bar">
+        <div class="hud-group hud-left">
+          <button id="btn-open-map" class="hud-btn map-btn" type="button" title="開啟 50 關世界地圖 (M)">
+            🗺️ 選關 <span id="hud-total-stars" class="star-count-tag">★0/150</span>
+          </button>
+          <div class="nav-arrows">
+            <button id="btn-prev-lvl" class="nav-arrow-btn" type="button" title="上一關">◀</button>
+            <button id="btn-next-lvl" class="nav-arrow-btn" type="button" title="下一關">▶</button>
+          </div>
+          <div class="level-meta">
+            <h1 id="hud-level-name">第 1/50 關｜載入中...</h1>
+            <p id="hud-level-hint">拖曳發射台瞄準，拖曳空白處可滑動鏡頭！</p>
+          </div>
+        </div>
+
+        <div class="hud-group hud-center">
+          <div class="stat-pill">
+            <span class="stat-label">分數</span>
+            <span id="hud-score" class="stat-value">0</span>
+          </div>
+          <div class="stat-pill enemy-pill">
+            <span class="stat-label">怪獸</span>
+            <span id="hud-enemies" class="stat-value">0</span>
+          </div>
+        </div>
+
+        <div class="hud-group hud-right">
+          <button id="btn-cam-home" class="hud-btn" type="button" title="鏡頭回到發射台 (H)">🎯 回砲台</button>
+          <button id="btn-cam-toggle" class="hud-btn cam-btn" type="button" title="切換全景 / 跟拍鏡頭 (C)">🔍 全景</button>
+          <button id="btn-next-shot" class="hud-btn accent-btn hidden" type="button" title="立刻裝填下一發 (N)">下一發 ⏭</button>
+          <button id="btn-restart" class="hud-btn" type="button" title="重玩本關 (R)">🔄 重玩</button>
+          <button id="btn-mute" class="hud-btn icon-btn" type="button" title="切換音效" aria-label="切換音效">🔊</button>
+        </div>
+      </header>
+
+      <!-- Boss Top HP Bar (Shown on Boss Levels 10/20/30/40/50) -->
+      <div id="boss-hp-hud" class="boss-hp-hud hidden" aria-label="魔王血條">
+        <div class="boss-hp-head">
+          <span class="boss-hp-title">👑 方塊大帝 BOSS</span>
+          <span id="boss-hp-numbers" class="boss-hp-numbers">42 / 42</span>
+        </div>
+        <div class="boss-hp-track">
+          <div id="boss-hp-ghost" class="boss-hp-ghost"></div>
+          <div id="boss-hp-fill" class="boss-hp-fill"></div>
+        </div>
+      </div>
+
+      <!-- Prominent Pulsing Mid-Air Skill Callout -->
+      <button id="air-skill-cta" class="air-skill-cta hidden" type="button">
+        ⚡ 點擊畫面 / 按空白鍵 立即發動技能！
+      </button>
+
+      <!-- Live Combo Badge -->
+      <div id="combo-badge" class="combo-badge hidden">
+        <span id="combo-num">2x</span>
+        <small>COMBO!</small>
+      </div>
+
+      <!-- Bottom HUD -->
+      <div id="hud-bottom">
+        <div class="bottom-left">
+          <div id="ammo-tray" class="ammo-tray" aria-label="剩餘英雄"></div>
+          <div id="skill-banner" class="skill-banner">
+            <span id="skill-badge" class="skill-badge">火焰流星狐</span>
+            <span id="skill-desc">飛行中點擊或按 Space 發動專屬技能！</span>
+          </div>
+        </div>
+
+        <div class="ult-tray" role="group" aria-label="全場支援大絕招">
+          <button id="btn-ult-quake" class="ult-btn ult-quake" type="button" title="全場震地波 (Q) - 每關限用 1 次">
+            <span class="ult-icon">🌋</span>
+            <span class="ult-text">
+              <strong>震地波</strong>
+              <small>按 Q · 剩 1 次</small>
+            </span>
+          </button>
+          <button id="btn-ult-meteor" class="ult-btn ult-meteor" type="button" title="天降流星雨 (E) - 每關限用 1 次">
+            <span class="ult-icon">☄️</span>
+            <span class="ult-text">
+              <strong>流星雨</strong>
+              <small>按 E · 剩 1 次</small>
+            </span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Handcrafted Title / Start Screen Overlay -->
+      <section id="title-screen" class="title-overlay" role="dialog" aria-modal="true" aria-labelledby="title-main-heading">
+        <div class="title-panel">
+          <h1 id="title-main-heading" class="title-heading">星際萌獸大彈射</h1>
+          <p class="title-lead">8 位原創萌獸各有空中絕技，搭配傳送門、氣流與能量桶，挑戰 5 大世界 50 座奇幻堡壘。</p>
+
+          <div id="title-hero-roster" class="title-hero-roster" aria-label="8 位萌獸英雄陣容"></div>
+          <p id="title-hero-caption" class="title-hero-caption">將滑鼠移至英雄頭像上，預覽專屬空中絕技</p>
+
+          <div class="title-progress-bar">
+            <span id="title-star-summary">已收集星數：★ 0 / 150</span>
+            <span class="title-divider">·</span>
+            <span id="title-next-level-label">準備出擊：第 1 關</span>
+          </div>
+
+          <div class="title-actions">
+            <button id="btn-start-play" class="title-btn primary" type="button">🚀 開始冒險</button>
+            <button id="btn-start-map" class="title-btn secondary" type="button">🗺️ 挑選 50 關</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 50-Level World Map Modal -->
+      <div id="map-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="map-modal-title">
+        <div class="map-card">
+          <div class="map-header">
+            <div>
+              <h2 id="map-modal-title">星際奇幻世界地圖（50 關）</h2>
+              <p id="map-progress-summary">已收集星數：★ 0 / 150 · 自由挑戰任意關卡</p>
+            </div>
+            <button id="btn-close-map" class="close-btn" type="button" aria-label="關閉選關視窗">✕</button>
+          </div>
+
+          <div id="world-tabs" class="world-tabs" role="tablist"></div>
+          <div id="world-desc" class="world-desc"></div>
+          <div id="level-grid" class="level-grid"></div>
+        </div>
+      </div>
+
+      <!-- Handcrafted Victory / Defeat Result Modal -->
+      <div id="result-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-card">
+          <div id="modal-status-tag" class="modal-status-tag">任務完成</div>
+          <h2 id="modal-title">奇幻堡壘全數推倒！</h2>
+          <p id="modal-comment" class="modal-comment">完美三星！你就是傳說中的拆城大師！</p>
+
+          <div id="modal-stars" class="stars-row" aria-label="星級評價">
+            <span class="star" data-star="1">★</span>
+            <span class="star" data-star="2">★</span>
+            <span class="star" data-star="3">★</span>
+          </div>
+
+          <div class="score-breakdown">
+            <div class="breakdown-row">
+              <span>破壞與擊倒得分</span>
+              <strong id="bd-base">0</strong>
+            </div>
+            <div class="breakdown-row">
+              <span>剩餘英雄獎勵</span>
+              <strong id="bd-bonus">+0</strong>
+            </div>
+            <div class="breakdown-row total-row">
+              <span>本關總分</span>
+              <strong id="bd-total">0</strong>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button id="btn-modal-retry" class="action-btn secondary" type="button">🔄 重玩 (R)</button>
+            <button id="btn-modal-map" class="action-btn secondary" type="button">🗺️ 世界地圖</button>
+            <button id="btn-modal-next" class="action-btn primary" type="button">下一關 ➜</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mobile Portrait Rotate Prompt Overlay -->
+      <div id="rotate-overlay" class="rotate-overlay" role="dialog" aria-modal="true" aria-labelledby="rotate-title">
+        <div class="rotate-card">
+          <div class="rotate-phone-icon" aria-hidden="true">📱</div>
+          <h2 id="rotate-title">請將手機橫放遊玩</h2>
+          <p>橫向畫面視野更寬廣，拉弓瞄準與施放萌獸技能更順手！</p>
+          <button id="btn-dismiss-rotate" class="rotate-dismiss-btn" type="button">仍以直向試玩</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Exact shared script load order -->
+  <script src="matter.min.js"></script>
+  <script src="sound.js"></script>
+  <script src="levels.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
